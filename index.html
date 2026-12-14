@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Эфирные Лорды — Битва за эфир</title>
+<style>
+:root{
+  --bg:#12100d; --panel:#1d1913; --panel2:#241e16; --line:#3a2f20;
+  --brass:#c8963e; --brass2:#e8c37a; --ink:#e8dcc4; --dim:#a4967a;
+  --rot:#7fae4a; --rot2:#b6d97a; --blood:#a33a2a; --sleep:#5b7fb5;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 "PT Sans",Arial,sans-serif}
+h1,h2,h3{font-family:"PT Sans",Arial,sans-serif;letter-spacing:.02em}
+button{font:inherit;cursor:pointer}
+.hidden{display:none !important}
+/* ---------- ЭКРАН НАСТРОЙКИ ---------- */
+#screen-setup{max-width:980px;margin:0 auto;padding:28px 18px 60px}
+#screen-setup h1{font-size:34px;margin:0 0 4px;color:var(--brass2);text-align:center}
+.sub{text-align:center;color:var(--dim);margin:0 0 26px}
+.factions{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:26px}
+.faction{border:1px solid var(--line);background:var(--panel);padding:18px;border-radius:10px;cursor:pointer;transition:.18s;position:relative}
+.faction:hover{transform:translateY(-2px);border-color:var(--brass)}
+.faction.sel-p0{outline:3px solid var(--brass2)}
+.faction.sel-p1{outline:3px solid var(--rot2)}
+.faction img{width:96px;height:96px;border-radius:8px;display:block;margin:0 auto 10px;object-fit:cover}
+.faction h2{margin:0 0 6px;text-align:center;color:var(--brass2);font-size:21px}
+.faction p{margin:0;color:var(--dim);font-size:15px}
+.badge-p0,.badge-p1{position:absolute;top:8px;left:8px;font-size:12px;padding:2px 8px;border-radius:8px;background:#0008}
+.setup-row{display:flex;gap:22px;flex-wrap:wrap;justify-content:center;margin-bottom:26px}
+.opt{display:flex;flex-direction:column;gap:6px;align-items:center}
+.opt .lbl{color:var(--dim);font-size:14px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{background:var(--panel2);color:var(--ink);border:0;padding:9px 20px;transition:.15s}
+.seg button.on{background:var(--brass);color:#1a1206;font-weight:700}
+#btn-start{display:block;margin:0 auto;background:linear-gradient(#d8a94f,#a6741f);color:#241703;border:0;
+  padding:14px 44px;font-size:19px;font-weight:700;border-radius:9px;transition:.15s}
+#btn-start:hover{filter:brightness(1.12)}
+.rulesbox{margin-top:26px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:14px 18px;color:var(--dim);font-size:15px}
+.rulesbox b{color:var(--ink)}
+/* ---------- ЭКРАН ДУЭЛИ ---------- */
+#screen-duel{display:flex;flex-wrap:wrap;gap:0}
+#arena{flex:1 1 640px;min-width:320px;padding:10px 14px}
+.side-zone{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:10px;margin-bottom:8px}
+.avatar-row{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.avatar{width:64px;height:64px;border-radius:8px;object-fit:cover;border:2px solid var(--line);cursor:pointer}
+.ainfo{flex:1}
+.aname{font-weight:700;font-size:16px}
+.hpbar{height:12px;background:#2a1508;border:1px solid #000;border-radius:6px;overflow:hidden;margin-top:4px}
+.hpfill{height:100%;background:linear-gradient(#b4402e,#7c2415);transition:.3s}
+.hpnum{color:var(--dim);font-size:13px;margin-top:2px}
+.res{color:var(--dim);font-size:13px;margin-left:8px}
+.field-row{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.slot{min-height:104px;border:1px dashed #4a3d29;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#5a4c33;font-size:13px}
+.divider{text-align:center;color:#5a4c33;font-size:13px;padding:4px 0;letter-spacing:.2em}
+.card{position:relative;border-radius:8px;overflow:hidden;border:2px solid var(--line);cursor:pointer;transition:.15s;background:#000}
+.card img.art{width:100%;height:84px;object-fit:cover;display:block}
+.card .nm{font-size:12px;font-weight:700;padding:3px 5px 1px;line-height:1.2}
+.card .tg{font-size:10px;color:var(--dim);padding:0 5px 3px;min-height:24px}
+.card .cost{position:absolute;top:4px;left:4px;background:#0b1e33;border:1px solid #4d90d9;color:#9fd0ff;
+  font-size:12px;font-weight:700;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center}
+.card .stats{position:absolute;bottom:4px;left:5px;background:#000c;border-radius:5px;font-size:12px;padding:1px 6px;font-weight:700}
+.card .atk{color:#ff9d7a}.card .hp{color:#9fe08a}
+.card .poi{position:absolute;bottom:4px;right:5px;background:#1e330b;border:1px solid #86b23c;color:#c8ee8f;font-size:11px;border-radius:5px;padding:1px 5px}
+.card.tired{filter:brightness(.55) saturate(.7)}
+.card.aslp{box-shadow:0 0 0 2px var(--sleep) inset}
+.card.sel-att{outline:3px solid #ffd76e}
+.card.sel-tgt{outline:3px solid #ff5e4e}
+.card.tgt-ok{outline:2px dashed var(--brass2)}
+.card .abil{position:absolute;top:4px;right:4px;display:flex;flex-direction:column;gap:3px}
+.card .abil button{background:#2a2113;color:var(--brass2);border:1px solid var(--brass);border-radius:5px;font-size:10px;padding:2px 4px}
+.card .abil button:hover{background:var(--brass);color:#221503}
+.can-block{outline:3px solid #7fb5ff}
+.hand{display:flex;gap:8px;overflow-x:auto;padding:8px 4px;min-height:150px}
+.hand .card{flex:0 0 108px}
+#ownzone .card.tgt-ok{cursor:pointer}
+/* ---------- ПРАВАЯ ПАНЕЛЬ ---------- */
+#aside{flex:0 0 320px;max-width:100%;border-left:1px solid var(--line);padding:10px 14px;display:flex;flex-direction:column;gap:12px}
+#aside h3{margin:0 0 6px;font-size:16px;color:var(--brass2)}
+#chronicle{flex:1 1 180px;overflow-y:auto;max-height:300px;border:1px solid var(--line);border-radius:8px;background:#151210;padding:8px 10px;font-size:13px;color:var(--dim)}
+#chronicle p{margin:0 0 4px}
+#chronicle .t{color:#6e5f47;margin-right:6px}
+#book{display:flex;flex-direction:column;gap:6px}
+.spell{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--panel2);
+  border:1px solid var(--line);border-radius:8px;padding:7px 10px;color:var(--ink);text-align:left;transition:.15s}
+.spell:hover:not(:disabled){border-color:var(--brass)}
+.spell:disabled{opacity:.45;cursor:default}
+.spell .sc{color:#9fd0ff;font-weight:700;white-space:nowrap}
+#hint{min-height:44px;background:#221a0e;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px}
+#topbtns{display:flex;gap:8px}
+#btn-end{flex:1;background:linear-gradient(#5d8a35,#3f5f22);color:#eaf5d8;border:0;padding:10px;border-radius:8px;font-weight:700}
+#btn-end:hover{filter:brightness(1.1)}
+#btn-new{background:var(--panel2);color:var(--dim);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+details.rules{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:8px 12px;font-size:13px;color:var(--dim)}
+summary{cursor:pointer;color:var(--brass2)}
+/* ---------- ИГРА ОКОНЧЕНА ---------- */
+#overlay{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:50}
+#overlay .box{background:var(--panel);border:1px solid var(--brass);border-radius:12px;padding:30px 40px;text-align:center}
+#overlay h2{color:var(--brass2);margin:0 0 12px}
+#btn-overlay-new{background:linear-gradient(#d8a94f,#a6741f);color:#241703;border:0;padding:12px 34px;font-weight:700;border-radius:8px;margin-top:14px}
+@media (max-width:760px){
+  #aside{flex:1 1 100%;border-left:0;border-top:1px solid var(--line)}
+  .factions{grid-template-columns:1fr}
+  #chronicle{max-height:200px}
+}
+</style>
+</head>
+<body>
+
+<!-- ЭКРАН НАСТРОЙКИ -->
+<section id="screen-setup">
+  <h1>Эфирные Лорды</h1>
+  <p class="sub">Дуэль 1 на 1. Аватары по 30 здоровья, аренда на 5 существ, книги заклинаний.</p>
+  <div class="factions">
+    <div class="faction" id="fac-k" data-race="k">
+      <span class="badge-p0 hidden" id="b0k">Игрок 1</span><span class="badge-p1 hidden" id="b1k">Игрок 2</span>
+      <img src="img/emblem_mechanicum.png" alt="Герб Механикума">
+      <h2>Механикум</h2>
+      <p>Медные машины: крупные тела, лечение, удаление и прямой урон. Контроль и кривая.</p>
+    </div>
+    <div class="faction" id="fac-p" data-race="p">
+      <span class="badge-p0 hidden" id="b0p">Игрок 1</span><span class="badge-p1 hidden" id="b1p">Игрок 2</span>
+      <img src="img/emblem_primal.png" alt="Герб Перворождённых">
+      <h2>Перворождённые</h2>
+      <p>Живой рой: дешёвые существа, яд, рост эфира и контроль корней. Скорость и число.</p>
+    </div>
+  </div>
+  <div class="setup-row">
+    <div class="opt"><span class="lbl">Противник:</span>
+      <div class="seg" id="seg-op">
+        <button data-v="ai" class="on">ИИ</button><button data-v="h2">Второй игрок</button>
+      </div>
+    </div>
+    <div class="opt"><span class="lbl">Каналы (K):</span>
+      <div class="seg" id="seg-k">
+        <button data-v="0" class="on">0</button><button data-v="3">3</button>
+      </div>
+    </div>
+  </div>
+  <button id="btn-start">Начать дуэль</button>
+  <div class="rulesbox">
+    <b>Правила:</b> в свой ход — существа из руки и одно заклинание из книги, затем атака. Защищающийся назначает блоки. Противник берёт карту первым.<br>
+    <b>Каналы</b> добавляют K эфира к запасу каждый ход. На поле не больше 5 существ. Уставшее существо отдыхает один ход. Нажмите на существо, затем на цель — и они сразятся.
+  </div>
+</section>
+
+<!-- ЭКРАН ДУЭЛИ -->
+<section id="screen-duel" class="hidden">
+  <div id="arena">
+    <div class="side-zone" id="enemyzone">
+      <div class="avatar-row">
+        <img class="avatar" id="av1" alt="Аватар противника">
+        <div class="ainfo"><div class="aname" id="p1name"></div>
+          <div class="hpbar"><div class="hpfill" id="hp1"></div></div>
+          <div class="hpnum" id="hp1num"></div></div>
+        <div class="res" id="res1"></div>
+      </div>
+      <div class="field-row" id="field1"></div>
+    </div>
+    <div class="divider">· · · линия огня · · ·</div>
+    <div class="side-zone" id="ownzone">
+      <div class="field-row" id="field0"></div>
+      <div class="avatar-row" style="margin-top:8px;margin-bottom:0">
+        <img class="avatar" id="av0" alt="Ваш аватар">
+        <div class="ainfo"><div class="aname" id="p0name"></div>
+          <div class="hpbar"><div class="hpfill" id="hp0"></div></div>
+          <div class="hpnum" id="hp0num"></div></div>
+        <div class="res" id="res0"></div>
+      </div>
+    </div>
+    <div class="hand" id="hand"></div>
+    <div class="setup-row" style="justify-content:flex-start;margin:0">
+      <div class="opt"><span class="lbl">Ход <b id="turnnum"></b> · Эфир: <b id="mana0" style="color:#9fd0ff"></b></span>
+        <div id="topbtns">
+          <button id="btn-end">Завершить ход</button>
+          <button id="btn-new">Новая дуэль</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <aside id="aside">
+    <div>
+      <h3>Книга заклинаний</h3>
+      <p style="margin:0 0 8px;color:var(--dim);font-size:13px">Книга заклинаний — одно заклинание за ход:</p>
+      <div id="book"></div>
+    </div>
+    <div id="hint"></div>
+    <details class="rules"><summary>Правила и свойства</summary>
+      <p>В свой ход — существа из руки и одно заклинание из книги, затем атака. Защищающийся назначает блоки. Противник берёт карту первым.</p>
+      <p><b>Готов сразу</b> — может атаковать в тот же ход. Прочие отдыхают один ход.<br>
+      <b>Полёт</b> — аватар доступен напрямую, блокируют только летающие.<br>
+      <b>Телохранитель</b> — пока он на поле, аватар под защитой: удары по аватару принимает он.<br>
+      <b>Первый удар</b> — бьёт первым, ответки не будет, если цель погибла.<br>
+      <b>Отравление</b> — цель теряет 1 здоровья в начале каждого своего хода.<br>
+      <b>Кровожадный</b> — лечится на нанесённый урон.<br>
+      <b>Возрождение</b> — возвращается в руку после гибели.<br>
+      <b>Иммунитет к магии</b> — заклинания и сон не действуют.</p>
+    </details>
+    <div>
+      <h3>Хроника боя</h3>
+      <div id="chronicle"></div>
+    </div>
+  </aside>
+</section>
+
+<div id="overlay" class="hidden">
+  <div class="box"><h2 id="ov-title"></h2><p id="ov-text"></p><button id="btn-overlay-new">Новая дуэль</button></div>
+</div>
+
+<script>
+[{"id": "k1", "r": "k", "n": "Защитный дрон", "a": 2, "h": 5, "c": 3, "t": "f g h", "d": "Летает, телохранитель, регенерация"}, {"id": "k2", "r": "k", "n": "Дрон-страж", "a": 6, "h": 9, "c": 5, "t": "f g", "d": "Летает, телохранитель"}, {"id": "k3", "r": "k", "n": "Дрон-стена", "a": 1, "h": 8, "c": 5, "t": "f g V", "d": "Летает, телохранитель; разрядка: +1 силы за 1 эфира до конца хода"}, {"id": "k4", "r": "k", "n": "Медная кукла", "a": 1, "h": 2, "c": 2, "t": "b", "d": "Возрождение: возвращается в руку после гибели"}, {"id": "k5", "r": "k", "n": "Маховик", "a": 3, "h": 1, "c": 2, "t": "r x", "d": "Готов сразу; самоуничтожается после пробега"}, {"id": "k6", "r": "k", "n": "Заградитель-вьюк", "a": 0, "h": 2, "c": 1, "t": "g", "d": "Телохранитель на гусеницах"}, {"id": "k7", "r": "k", "n": "Скачун-вестник", "a": 1, "h": 2, "c": 2, "t": "r D1", "d": "Готов сразу; при атаке выбивает 1 карту"}, {"id": "k8", "r": "k", "n": "Мехоптер", "a": 2, "h": 4, "c": 3, "t": "f Z", "d": "Летает; за 1 эфира снимает чары с существа"}, {"id": "k9", "r": "k", "n": "Мехоптер-громила", "a": 3, "h": 6, "c": 5, "t": "f w", "d": "Летает; при ударе снимает все чары с цели"}, {"id": "k10", "r": "k", "n": "Скачун-лиходей", "a": 2, "h": 3, "c": 3, "t": "D2", "d": "При атаке выбивает 2 карты"}, {"id": "k11", "r": "k", "n": "Бронзовый шагоход", "a": 4, "h": 3, "c": 4, "t": "m", "d": "Полный иммунитет к магии"}, {"id": "k12", "r": "k", "n": "Скачун-громила", "a": 3, "h": 4, "c": 4, "t": "D3 b", "d": "Выбивает 3 карты; возрождается после гибели трёх своих"}, {"id": "k13", "r": "k", "n": "Вжик-жало", "a": 1, "h": 1, "c": 1, "t": "r", "d": "Готов сразу, рвётся с места"}, {"id": "k14", "r": "k", "n": "Вжик-костолом", "a": 3, "h": 2, "c": 3, "t": "r", "d": "Готов сразу"}, {"id": "k15", "r": "k", "n": "Смертокат", "a": 4, "h": 2, "c": 3, "t": "r x", "d": "Готов сразу; самоуничтожается после пробега"}, {"id": "k16", "r": "k", "n": "Заградитель-кряж", "a": 0, "h": 6, "c": 2, "t": "g", "d": "Телохранитель, усиленный"}, {"id": "k17", "r": "k", "n": "Вжик-вершитель", "a": 5, "h": 4, "c": 5, "t": "r", "d": "Готов сразу"}, {"id": "k18", "r": "k", "n": "Гнилостная жрица", "a": 6, "h": 6, "c": 7, "t": "N 1 R", "d": "Неутомимая, первый удар; при гибели возвращает машину в руку"}, {"id": "k19", "r": "k", "n": "Стальная кукла", "a": 5, "h": 6, "c": 5, "t": "m", "d": "Иммунитет к магии: чары, колдовство и способности не действуют"}, {"id": "k20", "r": "k", "n": "Бронзовый пилоног", "a": 5, "h": 3, "c": 4, "t": "p", "d": "Отравление: одиночная пила на конечности"}, {"id": "k21", "r": "k", "n": "Железный пилоног", "a": 5, "h": 4, "c": 5, "t": "p", "d": "Отравление: двойная пила"}, {"id": "k22", "r": "k", "n": "Железная кукла", "a": 3, "h": 3, "c": 3, "t": "b", "d": "Возрождение: возвращается в руку после гибели"}, {"id": "k23", "r": "k", "n": "Пронзатель", "a": 7, "h": 4, "c": 6, "t": "L Q w", "d": "Лентяй, требует жертву; при ударе разбивает чары"}, {"id": "k24", "r": "k", "n": "Железный шагоход", "a": 6, "h": 4, "c": 5, "t": "U m", "d": "Подкачка (+1 силы за 1 эфира), полный иммунитет к магии"}, {"id": "k25", "r": "k", "n": "Стальной шагоход", "a": 8, "h": 6, "c": 8, "t": "U e m", "d": "Подкачка, кровожадный, полный иммунитет к магии"}, {"id": "k26", "r": "k", "n": "Осадный голем", "a": 9, "h": 9, "c": 9, "t": "e T", "d": "Кровожадный; при выходе и гибели наносит 3 урона всем существам на поле"}, {"id": "k27", "r": "k", "n": "Стальной пилоног-вершитель", "a": 8, "h": 6, "c": 8, "t": "U e m", "d": "Подкачка, кровожадный, иммунитет к магии; пила и копьё-гарпун"}, {"id": "k28", "r": "k", "n": "Заградитель-титан", "a": 0, "h": 8, "c": 3, "t": "g", "d": "Телохранитель на колёсах с упорами"}, {"id": "k29", "r": "k", "n": "Костяной жрец", "a": 8, "h": 8, "c": 9, "t": "N 1 h R", "d": "Неутомимый, первый удар, регенерация; при гибели возвращает машину в руку"}, {"id": "k30", "r": "k", "n": "Клешнеруб", "a": 9, "h": 6, "c": 7, "t": "L Q w", "d": "Лентяй, требует жертву; при ударе разбивает чары"}, {"id": "k31", "r": "k", "n": "Сваебой", "a": 11, "h": 8, "c": 9, "t": "L Q w", "d": "Лентяй, требует жертву; при ударе разбивает чары"}, {"id": "p1", "r": "p", "n": "Клещ", "a": 0, "h": 2, "c": 1, "t": "g", "d": "Телохранитель-заградитель; засада в смоле болота"}, {"id": "p2", "r": "p", "n": "Клещ-солдат", "a": 2, "h": 2, "c": 1, "t": "", "d": "Боевой клещ, рядовой выводка"}, {"id": "p3", "r": "p", "n": "Матка клещей", "a": 0, "h": 3, "c": 2, "t": "K", "tok": "p2", "tokN": 1, "d": "Каждый ход порождает клеща-солдата"}, {"id": "p4", "r": "p", "n": "Титанический клещ", "a": 8, "h": 7, "c": 7, "t": "", "d": "Вершина линии клещей (статы — интерполяция)"}, {"id": "p5", "r": "p", "n": "Королева клещей", "a": 0, "h": 6, "c": 6, "t": "K", "tok": "p2", "tokN": 2, "d": "Завод-матка: при выходе два клеща-солдата, затем по одному за ход"}, {"id": "p6", "r": "p", "n": "Спорёнок", "a": 1, "h": 1, "c": 1, "t": "", "d": "Токен-спавн, лёгкий грибной четвероногий"}, {"id": "p7", "r": "p", "n": "Споровей", "a": 2, "h": 2, "c": 2, "t": "f", "d": "Летающий спорник, облако спор"}, {"id": "p8", "r": "p", "n": "Спороносец", "a": 0, "h": 3, "c": 2, "t": "K", "tok": "p6", "tokN": 1, "d": "Генератор: каждый ход выводит Спорёнка"}, {"id": "p9", "r": "p", "n": "Царица спор", "a": 0, "h": 7, "c": 7, "t": "K a", "tok": "p6", "tokN": 1, "d": "Аура +1/+1; каждый ход выводит Спорёнка"}, {"id": "p10", "r": "p", "n": "Плевун", "a": 2, "h": 2, "c": 2, "t": "r A", "d": "Готовность: бьёт сразу; стрелок — ответки нет"}, {"id": "p11", "r": "p", "n": "Магический шершень", "a": 2, "h": 2, "c": 2, "t": "f 1", "d": "Полёт, первый удар; рунные узоры на хитине"}, {"id": "p12", "r": "p", "n": "Мистический шершень", "a": 3, "h": 3, "c": 3, "t": "f 1 X", "d": "Полёт, первый удар; казнь раненой цели (не выше 3 здоровья)"}, {"id": "p13", "r": "p", "n": "Злобоглаз", "a": 0, "h": 2, "c": 1, "t": "A", "d": "Стрелок: дальний урон без ответки"}, {"id": "p14", "r": "p", "n": "Злобоглаз-воин", "a": 1, "h": 3, "c": 2, "t": "A", "d": "Стрелок: прожигающий луч"}, {"id": "p15", "r": "p", "n": "Матка злобоглазов", "a": 0, "h": 4, "c": 3, "t": "a", "d": "Аура +1/+1 существам своей расы"}, {"id": "p16", "r": "p", "n": "Молодой энт", "a": 1, "h": 2, "c": 1, "t": "r", "d": "Быстрый древесный боец, светлый луб"}, {"id": "p17", "r": "p", "n": "Энт-хранитель", "a": 3, "h": 3, "c": 2, "t": "", "d": "Древесный страж"}, {"id": "p18", "r": "p", "n": "Вековой энт", "a": 4, "h": 5, "c": 3, "t": "e", "d": "Кровожадный: лечится на нанесённый урон"}, {"id": "p19", "r": "p", "n": "Энт-заслон", "a": 0, "h": 4, "c": 2, "t": "g", "d": "Телохранитель, живая стена из корней"}, {"id": "p20", "r": "p", "n": "Прожорливец", "a": 0, "h": 6, "c": 3, "t": "S", "d": "Жертва: 6 урона любой цели; цветок погибает"}, {"id": "p21", "r": "p", "n": "Лоза-душитель", "a": 2, "h": 7, "c": 4, "t": "s", "d": "Плети-лозы: при ударе усыпляет цель"}, {"id": "p22", "r": "p", "n": "Цветень-патриарх", "a": 3, "h": 9, "c": 6, "t": "a", "d": "Аура +1/+1 существам своей расы"}, {"id": "p23", "r": "p", "n": "Полоз", "a": 2, "h": 1, "c": 1, "t": "1", "d": "Первый удар"}, {"id": "p24", "r": "p", "n": "Древесный полоз", "a": 2, "h": 2, "c": 2, "t": "r", "d": "Засада: маскировка под кору, готов сразу"}, {"id": "p25", "r": "p", "n": "Озёрная", "a": 3, "h": 2, "c": 2, "t": "p", "d": "Отравление: ядовитый туман над водой"}, {"id": "p26", "r": "p", "n": "Болотная", "a": 3, "h": 3, "c": 3, "t": "p O", "d": "Отравление и ослабление (-1/-1 цели при ударе)"}, {"id": "p27", "r": "p", "n": "Богомол-громила", "a": 4, "h": 4, "c": 4, "t": "s", "d": "Усыпление цели при ударе"}, {"id": "p28", "r": "p", "n": "Богомол-усыпитель", "a": 5, "h": 5, "c": 5, "t": "Y", "d": "При выходе усыпляет всех телохранителей врага"}, {"id": "p29", "r": "p", "n": "Богомол-патриарх", "a": 6, "h": 6, "c": 6, "t": "F", "d": "При ударе погружает цель в вечный сон"}]
+/* ==================== ДАННЫЕ ==================== */
+const CARDS=__CARDS__;
+const RACES={k:{name:'Механикум',emb:'img/emblem_mechanicum.png'},p:{name:'Перворождённые',emb:'img/emblem_primal.png'}};
+const TAGS={r:'Готов сразу',f:'Полёт',g:'Телохранитель','1':'Первый удар',p:'Отравление',h:'Регенерация',b:'Возрождение',x:'Самоуничтожение',m:'Иммунитет к магии',a:'Аура +1/+1',s:'Усыпление',A:'Стрелок',L:'Лентяй',Q:'Требует жертву',U:'Подкачка (1)',V:'Разрядка (1)','D1':'Выбивает 1 карту','D2':'Выбивает 2 карты','D3':'Выбивает 3 карты',w:'Снимает чары при ударе',Z:'Снять чары (1)',K:'Порождает выводок',S:'Жертва: 6 урона',e:'Кровожадный',O:'Ослабление',X:'Казнь раненой',N:'Неутомимый',R:'Воскрешает своих',Y:'Сон телохранителям',F:'Вечный сон',T:'Гнев: 3 урона всем'};
+const SPELLS={k:[{n:'Лазерная вспышка',c:3,t:'cre',d:'4 урона существу противника'},{n:'Латание',c:2,t:'any',d:'5 лечения аватару или существу'},{n:'Дуговой разряд',c:6,t:'auto',d:'3 урона всем существам противника'},{n:'Перевод мощности',c:1,t:'own',d:'Своё существо готово к атаке немедленно'}],
+p:[{n:'Ядовитый шип',c:2,t:'cre',d:'2 урона и отравление существу'},{n:'Спорный вихрь',c:5,t:'auto',d:'1 урон и отравление всем существам противника'},{n:'Сила рощи',c:2,t:'own',d:'+2/+2 существу до конца хода'},{n:'Споры сна',c:4,t:'cre',d:'Усыпить существо противника до его хода'}]};
+const FIELD_MAX=5;
+
+/* ==================== СОСТОЯНИЕ ==================== */
+let S=null, uidseq=0;
+let cfg={assign:['k','p'],opp:'ai',K:0};
+const $=id=>document.getElementById(id);
+const has=(c,t)=>(' '+c.card.t+' ').indexOf(' '+t+' ')>=0;
+const own=c=>S.players[c.pi];
+const foe=c=>S.players[1-c.pi];
+function mkInst(card,pi){return {uid:++uidseq, pi:pi, card:card, a:card.a, h:card.h, maxH:card.h, poison:0, tmpA:0, tmpH:0, asleep:false, wakeTurn:0, tired:true};}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function log(msg){S.log.push(msg);if(S.log.length>200)S.log.shift();}
+
+/* ==================== НАСТРОЙКА ==================== */
+function setupClick(race){
+  if(cfg.assign.indexOf(race)===-1){
+    if(cfg.assign[0]===null)cfg.assign[0]=race; else cfg.assign[1]=race;
+  } else if(cfg.assign[0]===race){
+    if(cfg.assign[1]===null){cfg.assign[0]=null;cfg.assign[1]=race;} else cfg.assign[0]=null;
+  } else cfg.assign[1]=null;
+  renderSetup();
+}
+function segClick(kind,v){ if(kind==='op')cfg.opp=v; else cfg.K=+v; renderSetup(); }
+function renderSetup(){
+  ['k','p'].forEach(r=>{
+    $('fac-'+r).className='faction'+(cfg.assign[0]===r?' sel-p0':'')+(cfg.assign[1]===r?' sel-p1':'');
+    $('b0'+r).classList.toggle('hidden',cfg.assign[0]!==r);
+    $('b1'+r).classList.toggle('hidden',cfg.assign[1]!==r);
+  });
+  document.querySelectorAll('#seg-op button').forEach(b=>b.classList.toggle('on',b.dataset.v===cfg.opp));
+  document.querySelectorAll('#seg-k button').forEach(b=>b.classList.toggle('on',+b.dataset.v===cfg.K));
+}
+function startDuel(){
+  if(cfg.assign[0]===null||cfg.assign[1]===null)return;
+  const mk=pi=>{const race=cfg.assign[pi];return {pi:pi,race:race,
+    name:(cfg.opp==='ai'?(pi===0?'Вы':'ИИ'):'Игрок '+(pi+1)),
+    ai:(cfg.opp==='ai'&&pi===1), hp:30, mana:0, deck:shuffle(CARDS.filter(c=>c.r===race).map((c,i)=>CARDS.indexOf(c))),
+    hand:[], field:[], grave:[], turns:0};};
+  S={players:[mk(0),mk(1)],K:cfg.K,over:false,pending:null,sel:null,spellUsed:false,busy:false,log:[]};
+  S.players.forEach(P=>{for(let i=0;i<5;i++)P.hand.push(P.deck.pop());});
+  const first=Math.random()<0.5?0:1;
+  S.players[1-first].hand.push(S.players[1-first].deck.pop());
+  $('screen-setup').classList.add('hidden');
+  $('screen-duel').classList.remove('hidden');
+  log('Дуэль начинается. Противник берёт карту первым — '+(first===0?'первым ходит Игрок 1, второй игрок берёт дополнительную карту.':'первым ходит '+S.players[0].name+'? нет — первым ходит '+S.players[first].name+', второй игрок берёт дополнительную карту.'));
+  beginTurn(first);
+}
+function newDuel(){
+  $('overlay').classList.add('hidden');
+  $('screen-duel').classList.add('hidden');
+  $('screen-setup').classList.remove('hidden');
+  S=null;renderSetup();
+}
+
+/* ==================== ХОД ==================== */
+function beginTurn(pi){
+  if(S.over)return;
+  S.turnIdx=pi;S.sel=null;S.pending=null;S.spellUsed=false;
+  const P=S.players[pi];P.turns++;
+  P.mana=Math.min(12,P.turns+S.K);
+  log('<b>Ход '+P.turns+' — '+P.name+' · эфир '+P.mana+'</b>');
+  P.field.slice().forEach(c=>{
+    if(c.dead)return;
+    if(c.asleep&&c.wakeTurn<=P.turns){c.asleep=false;log(c.card.n+' просыпается.');}
+    if(c.poison>0){hitP(c,c.poison,'яд');}
+    if(!c.dead&&has(c,'h')&&c.h<c.maxH){c.h=Math.min(c.maxH,c.h+2);}
+    if(!c.dead&&has(c,'K')){spawnToken(P,c.card.tok,1);}
+  });
+  if(S.over)return;
+  if(P.deck.length)P.hand.push(P.deck.pop());
+  render();
+  if(P.ai){S.busy=true;setTimeout(aiMain,800);}
+}
+function endTurn(){
+  if(!S||S.over||S.pending||S.busy)return;
+  S.players.forEach(P=>P.field.forEach(c=>{c.tmpA=0;c.tmpH=0;if(c.h>c.maxH)c.h=c.maxH;}));
+  beginTurn(1-S.turnIdx);
+}
+
+/* ==================== ВЫХОД СУЩЕСТВА ==================== */
+function spawnToken(P,tid,n){
+  for(let i=0;i<n;i++){
+    if(P.field.length>=FIELD_MAX)return;
+    const t=CARDS.find(c=>c.id===tid);
+    P.field.push(mkInst(t,P.pi));
+    log(P.name+': из утробы выходит '+t.n+' (токен).');
+  }
+}
+function auraUp(P,c){P.field.forEach(o=>{if(o!==c){o.a++;o.h++;o.maxH++;}});log(c.card.n+': аура — свои существа получают +1/+1.');}
+function auraDown(P,c){P.field.forEach(o=>{o.a=Math.max(0,o.a-1);o.h=Math.max(1,o.h-1);o.maxH=Math.max(1,o.maxH-1);});}
+function summonNow(P,card,pi){
+  P.mana-=card.c;
+  const idx=P.hand.indexOf(CARDS.indexOf(card));P.hand.splice(idx,1);
+  const inst=mkInst(card,P.pi);P.field.push(inst);
+  if(has(inst,'r'))inst.tired=false;
+  if(has(inst,'L')){inst.asleep=true;inst.wakeTurn=P.turns+2;log(card.n+' — Лентяй: проснётся через два хода.');}
+  else if(!has(inst,'r'))log(card.n+' выходит на поле и отдыхает.');
+  if(has(inst,'a'))auraUp(P,inst);
+  if(card.tok)spawnToken(P,card.tok,card.tokN||1);
+  if(has(inst,'Y')){foeOf(P).field.forEach(o=>{if(has(o,'g')){o.asleep=true;o.wakeTurn=own(o).turns+2;}});log(card.n+' усыпляет всех телохранителей противника.');}
+  if(has(inst,'T')){log(card.n+' обрушивается на поле: 3 урона всем существам!');S.players.forEach(Q=>Q.field.slice().forEach(o=>{if(o!==inst)hitP(o,3,'гнев');}));}
+  if(S.over)return;
+}
+function foeOf(P){return S.players[1-P.pi];}
+function tryPlay(ci){
+  if(!S||S.over||S.pending||S.busy)return;
+  const P=S.players[S.turnIdx];
+  if(P.ai)return;
+  const ciAbs=P.hand[ci];const card=CARDS[ciAbs];
+  if(P.mana<card.c){setHint('Не хватает эфира ('+card.c+' нужно, есть '+P.mana+').');return;}
+  if(P.field.length>=FIELD_MAX){setHint('Поле заполнено — аренда на 5 существ.');return;}
+  if(has(card,'Q')&&P.field.length===0){setHint('«'+card.n+'» требует жертву, но жертвовать больше нечем.');return;}
+  if(has(card,'Q')){
+    S.sel={type:'sac',ci:ciAbs};
+    setHint('«'+card.n+'» требует жертву: выберите своё существо.');
+    render();
+  } else {summonNow(P,card,P.pi);setHint('');render();}
+}
+
+/* ==================== УРОН И ГИБЕЛЬ ==================== */
+function hitP(c,n,why){
+  if(c.dead||n<=0)return;
+  c.h-=n;
+  log(c.card.n+' получает '+n+' ('+why+') — '+Math.max(0,c.h)+' здоровья.');
+  if(c.h<=0)killCreature(c);
+}
+function damageAvatar(P,n){
+  P.hp=Math.max(0,P.hp-n);log(P.name+' теряет '+n+' здоровья — осталось '+P.hp+'.');
+  if(P.hp<=0)checkVictory();
+}
+function healAvatar(P,n){P.hp=Math.min(30,P.hp+n);log(P.name+' восстанавливает '+n+' — '+P.hp+' здоровья.');}
+function killCreature(c){
+  if(c.dead)return;
+  c.dead=true;
+  const P=own(c);
+  P.field=P.field.filter(x=>x!==c);
+  if(has(c,'a'))auraDown(P,c);
+  log(c.card.n+' погибает.');
+  if(has(c,'b')){P.hand.push(CARDS.indexOf(c.card));log(c.card.n+' возрождается — карта возвращается в руку.');return;}
+  P.grave.push(CARDS.indexOf(c.card));
+  if(has(c,'R')){
+    const dead=P.grave.slice();
+    if(dead.length){const back=dead[Math.floor(Math.random()*dead.length)];P.grave.splice(P.grave.indexOf(back),1);P.hand.push(back);log('Жрец возвращает '+CARDS[back].n+' в руку.');}
+  }
+  if(has(c,'T')){
+    log('Гибель '+c.card.n+': 3 урона всем существам на поле!');
+    S.players.forEach(Q=>Q.field.slice().forEach(o=>hitP(o,3,'гнев')));
+  }
+  if(S.over)return;
+}
+function dispel(c){
+  c.tmpA=0;c.tmpH=0;if(c.h>c.maxH)c.h=c.maxH;c.poison=0;
+  if(c.asleep&&c.wakeTurn<Infinity){c.asleep=false;}
+  log('Чары с '+c.card.n+' сняты.');
+}
+
+/* ==================== БОЙ ==================== */
+function selectAttacker(uid){
+  if(!S||S.over||S.pending||S.busy)return;
+  const P=S.players[S.turnIdx];
+  if(P.ai)return;
+  const c=P.field.find(x=>x.uid===uid);
+  if(!c)return;
+  if(c.asleep){setHint(c.card.n+' усыплён.');return;}
+  if(c.tired){setHint(c.card.n+' отдыхает — готов со следующего хода.');return;}
+  if(S.sel&&S.sel.type==='attack'&&S.sel.uid===uid){S.sel=null;setHint('');render();return;}
+  S.sel={type:'attack',uid:uid};
+  setHint('Атакует '+c.card.n+'. Выберите цель: существо противника или его аватар.');
+  render();
+}
+function attackAvatar(pi,atk){
+  const D=S.players[1-pi];
+  const el=D.field.filter(x=>!x.asleep);
+  if(has(atk,'f')){const flies=el.filter(x=>has(x,'f'));resolveBlock(pi,atk,flies.length?flies:null,false);}
+  else{
+    const guards=el.filter(x=>has(x,'g'));
+    if(guards.length)resolveBlock(pi,atk,guards,true);
+    else resolveBlock(pi,atk,el,false);
+  }
+}
+function resolveBlock(pi,atk,blockers,forced){
+  const D=S.players[1-pi];
+  if(!blockers||!blockers.length){hitAvatarAtk(pi,atk);return;}
+  if(D.ai){const b=aiPickBlocker(D,atk,blockers,forced);if(b)fight(atk,b);else hitAvatarAtk(pi,atk);}
+  else{S.pending={type:'block',atk:atk.uid,side:1-pi,opts:blockers.map(x=>x.uid),forced:forced};
+    setHint('<b>Защита ('+D.name+')</b>: '+(forced?'телохранитель обязан принять удар':'назначьте блок')+' — выберите существо или пропустите.');
+    renderBlock();render();}
+}
+function aiPickBlocker(D,atk,blockers,forced){
+  const best=blockers.slice().sort((x,y)=>(y.a+y.tmpA)-(x.a+x.tmpA));
+  if(forced)return best[0];
+  const killer=best.find(x=>x.a+x.tmpA>=atk.a+atk.tmpA&&x.h>atk.a+atk.tmpA);
+  if(killer)return killer;
+  if(D.hp<=atk.a+atk.tmpA)return best[0];
+  const guard=blockers.find(x=>has(x,'g'));
+  return guard||null;
+}
+function hitAvatarAtk(pi,atk){
+  damageAvatar(S.players[1-pi],atk.a+atk.tmpA);
+  if(S.over)return;
+  if(has(atk,'e'))atk.h=Math.min(atk.maxH,atk.h+(atk.a+atk.tmpA));
+  afterAttack(atk);
+}
+function afterAttack(atk){
+  if(!has(atk,'N'))atk.tired=true;
+  const d=has(atk,'D1')?1:has(atk,'D2')?2:has(atk,'D3')?3:0;
+  if(d){const E=S.players[1-atk.pi];const lost=[];for(let i=0;i<d&&E.hand.length;i++)lost.push(E.hand.splice(Math.floor(Math.random()*E.hand.length),1)[0]);
+    if(lost.length)log(atk.card.n+' выбивает карты: '+lost.map(i=>CARDS[i].n).join(', '));}
+  if(has(atk,'x')){log(atk.card.n+' сгорает после пробега.');killCreature(atk);}
+  S.sel=null;
+  render();
+}
+function attackCreature(pi,atk,tgt){
+  fight(atk,tgt);
+}
+function fight(atk,def){
+  if(!atk||!def||atk.dead||def.dead)return;
+  log(atk.card.n+' атакует '+def.card.n+'.');
+  const stepA=()=>{if(atk.dead||def.dead)return;hit(def,atk);};
+  const stepD=()=>{if(atk.dead||def.dead)return;hit(atk,def);};
+  const a1=has(atk,'1'),d1=has(def,'1');
+  if(a1&&!d1){stepA();if(!def.dead)stepD();}
+  else if(d1&&!a1){stepD();if(!atk.dead)stepA();}
+  else{stepA();stepD();}
+  if(!atk.dead)afterAttack(atk);
+}
+function hit(src,dst){
+  const n=src.a+src.tmpA;
+  if(n>0)hitP(dst,n,'удар');
+  if(dst.dead)return;
+  if(has(src,'p')){dst.poison++;log(dst.card.n+' отравлен.');}
+  if(has(src,'O')){dst.a=Math.max(0,dst.a-1);dst.h=Math.max(1,dst.h-1);dst.maxH=Math.max(1,dst.maxH-1);log(dst.card.n+' ослаблен.');}
+  if(has(src,'X')&&dst.h<=3&&dst.h>0){log('Казнь: '+dst.card.n+' добит.');killCreature(dst);}
+  if(has(src,'s')&&dst.h>0&&!dst.dead){dst.asleep=true;dst.wakeTurn=own(dst).turns+2;log(dst.card.n+' усыплён.');}
+  if(has(src,'F')&&dst.h>0&&!dst.dead){dst.asleep=true;dst.wakeTurn=Infinity;log(dst.card.n+' погружён в вечный сон.');}
+  if(has(src,'w')&&!dst.dead){dispel(dst);}
+  if(has(src,'e')&&n>0&&!src.dead){src.h=Math.min(src.maxH,src.h+n);}
+}
+
+/* ==================== СПОСОБНОСТИ И ЗАКЛИНАНИЯ ==================== */
+function useAbility(uid,kind){
+  if(!S||S.over||S.pending||S.busy)return;
+  const P=S.players[S.turnIdx];
+  if(P.ai)return;
+  const c=P.field.find(x=>x.uid===uid);
+  if(!c||c.asleep&&kind!=='U')return;
+  if(kind==='U'){if(P.mana<1){setHint('Нужен 1 эфир.');return;}P.mana--;c.a++;c.pumps++;log(c.card.n+': подкачка, +1 силы.');}
+  if(kind==='V'){if(P.mana<1){setHint('Нужен 1 эфир.');return;}P.mana--;c.tmpA++;log(c.card.n+': разрядка, +1 силы до конца хода.');}
+  if(kind==='Z'){if(P.mana<1){setHint('Нужен 1 эфир.');return;}S.sel={type:'abil',kind:'Z',uid:uid};setHint('Снять чары: выберите существо.');render();return;}
+  if(kind==='S'){S.sel={type:'abil',kind:'S',uid:uid};setHint('Жертва: выберите цель для 6 урона.');render();return;}
+  setHint('');render();
+}
+function abilityTarget(uid,kind,target){
+  const P=S.players[S.turnIdx];
+  const c=P.field.find(x=>x.uid===uid);
+  if(!c)return;
+  if(kind==='Z'){
+    if(P.mana<1)return;P.mana--;dispel(target);S.sel=null;
+  }
+  if(kind==='S'){
+    if(target.pi!==undefined&&target.pi!==null){ /* существо */ }
+    if(target&&target.card)hitP(target,6,'жертва');else damageAvatar(S.players[target===1?1:target],6);
+    killCreature(c);
+  }
+  S.sel=null;setHint('');render();
+}
+function castSpell(i){
+  if(!S||S.over||S.pending||S.busy)return;
+  const P=S.players[S.turnIdx];
+  if(P.ai||S.spellUsed)return;
+  const sp=SPELLS[P.race][i];
+  if(P.mana<sp.c){setHint('Не хватает эфира ('+sp.c+' нужно, есть '+P.mana+').');return;}
+  if(sp.t==='auto'){if(P.mana<sp.c)return;P.mana-=sp.c;S.spellUsed=true;
+    if(sp.n==='Дуговой разряд'){S.players[1-P.pi].field.slice().forEach(c=>{if(!has(c,'m'))hitP(c,3,'разряд');else log(c.card.n+' — иммунитет к магии.');});}
+    if(sp.n==='Спорный вихрь'){S.players[1-P.pi].field.slice().forEach(c=>{if(!has(c,'m')){hitP(c,1,'вихрь');if(!c.dead)c.poison++;}else log(c.card.n+' — иммунитет к магии.');});}
+    S.sel=null;setHint('');render();return;
+  }
+  S.sel={type:'spell',i:i};setHint('Заклинание «'+sp.n+'»: выберите цель.');render();
+}
+function spellTarget(pi,target){
+  const P=S.players[S.turnIdx];
+  const sp=SPELLS[P.race][S.sel.i];
+  P.mana-=sp.c;S.spellUsed=true;
+  const isCre=target&&target.card!==undefined;
+  if(sp.n==='Лазерная вспышка'){if(has(target,'m'))log(target.card.n+' — иммунитет к магии.');else hitP(target,4,'вспышка');}
+  if(sp.n==='Ядовитый шип'){if(has(target,'m'))log(target.card.n+' — иммунитет к магии.');else{hitP(target,2,'шип');if(!target.dead)target.poison++;}}
+  if(sp.n==='Латание'){if(isCre){target.h=Math.min(target.maxH+ (target.tmpH>0?target.tmpH:0),target.h+5);log(target.card.n+' подлатан ('+target.h+').');}else healAvatar(P,5);}
+  if(sp.n==='Перевод мощности'){if(target.asleep){setHint('Существо усыплено — перевести мощность нельзя.');P.mana+=sp.c;S.spellUsed=false;render();return;}target.tired=false;log(target.card.n+' готов к атаке.');}
+  if(sp.n==='Сила рощи'){if(has(target,'m')){log(target.card.n+' — иммунитет к магии.');P.mana+=sp.c;S.spellUsed=false;render();return;}target.tmpA+=2;target.tmpH+=2;log(target.card.n+' растёт: +2/+2 до конца хода.');}
+  if(sp.n==='Споры сна'){if(has(target,'m'))log(target.card.n+' — иммунитет к магии.');else{target.asleep=true;target.wakeTurn=own(target).turns+2;log(target.card.n+' усыплён спорами.');}}
+  S.sel=null;setHint('');render();checkVictory();
+}
+
+/* ==================== ИИ ==================== */
+function aiMain(){
+  if(!S||S.over)return;
+  const P=S.players[S.turnIdx],E=S.players[1-S.turnIdx];
+  const hand=P.hand.slice().sort((x,y)=>CARDS[y].c-CARDS[x].c);
+  for(const ci of hand){
+    if(S.over)return;
+    const card=CARDS[ci];
+    if(P.mana<card.c)continue;
+    if(P.field.length>=FIELD_MAX)break;
+    if(has(card,'Q')){
+      if(P.field.length<1)continue;
+      const sac=P.field.filter(x=>!x.card.tok).sort((x,y)=>x.a-y.a)[0];
+      if(!sac)continue;
+      P.field=P.field.filter(x=>x!==sac);P.grave.push(CARDS.indexOf(sac.card));
+      log('ИИ приносит в жертву '+sac.card.n+'.');
+      summonNow(P,card,P.pi);continue;
+    }
+    summonNow(P,card,P.pi);
+  }
+  if(S.over)return;
+  // способности: подкачка
+  P.field.filter(c=>has(c,'U')&&!c.asleep).forEach(c=>{while(P.mana>=1&&c.pumps<5){P.mana--;c.a++;c.pumps++;}});
+  // заклинание
+  if(!S.spellUsed){
+    const book=SPELLS[P.race];
+    if(P.race==='k'){
+      if(P.hp<=12&&P.mana>=2){P.mana-=2;S.spellUsed=true;healAvatar(P,5);log('ИИ читает «Латание».');}
+      else if(P.mana>=6&&E.field.length>=3){P.mana-=6;S.spellUsed=true;E.field.slice().forEach(c=>{if(!has(c,'m'))hitP(c,3,'разряд');});}
+      else if(P.mana>=3&&E.field.length){const t=strongest(E);if(t&&!has(t,'m')){P.mana-=3;S.spellUsed=true;hitP(t,4,'вспышка');}}
+    } else {
+      if(P.mana>=4&&E.field.length){const t=strongest(E);if(t&&!has(t,'m')){P.mana-=4;S.spellUsed=true;t.asleep=true;t.wakeTurn=own(t).turns+2;log('ИИ читает «Споры сна».');}}
+      else if(P.mana>=5&&E.field.length>=3){P.mana-=5;S.spellUsed=true;E.field.slice().forEach(c=>{if(!has(c,'m')){hitP(c,1,'вихрь');if(!c.dead)c.poison++;}});}
+      else if(P.mana>=2&&E.field.length){const t=strongest(E);if(t&&!has(t,'m')){P.mana-=2;S.spellUsed=true;hitP(t,2,'шип');if(!t.dead)t.poison++;}}
+      else if(P.mana>=2&&P.field.length){const t=strongest(P);P.mana-=2;S.spellUsed=true;t.tmpA+=2;t.tmpH+=2;}
+    }
+  }
+  if(S.over)return;
+  render();
+  setTimeout(aiAttack,600);
+}
+function strongest(P){const f=P.field.filter(c=>!c.dead);if(!f.length)return null;return f.slice().sort((x,y)=>(y.a+y.tmpA)-(x.a+x.tmpA))[0];}
+function aiAttack(){
+  if(!S||S.over)return;
+  const P=S.players[S.turnIdx],E=S.players[1-S.turnIdx];
+  const attackers=P.field.filter(c=>!c.tired&&!c.asleep&&!c.dead);
+  for(const atk of attackers.slice()){
+    if(S.over||atk.dead||atk.tired)continue;
+    const eff=atk.a+atk.tmpA;
+    const prey=E.field.filter(x=>!x.dead&&!x.asleep);
+    let target=null;
+    if(has(atk,'A')){
+      const killable=prey.find(x=>x.h<=eff);
+      target=killable||null;
+      if(!target&&prey.length===0)target={avatar:true};
+    } else if(has(atk,'f')){
+      target={avatar:true};
+    } else {
+      const killSafe=prey.find(x=>eff>=x.h&&(x.a+x.tmpA<atk.h||has(atk,'1')));
+      if(killSafe)target=killSafe;
+      else if(prey.length===0)target={avatar:true};
+      else if(has(atk,'s')||has(atk,'O'))target=strongest(E);
+      else target={avatar:true};
+    }
+    if(!target)continue;
+    if(target.avatar){
+      const el=E.field.filter(x=>!x.asleep&&!x.dead);
+      let blockers;
+      if(has(atk,'f')){blockers=el.filter(x=>has(x,'f'));if(blockers.length)fight(atk,blockers[0]);else {damageAvatar(E,eff);if(has(atk,'e'))atk.h=Math.min(atk.maxH,atk.h+eff);afterAttack(atk);}}
+      else{
+        const guards=el.filter(x=>has(x,'g'));
+        if(guards.length)fight(atk,guards[0]);
+        else{damageAvatar(E,eff);if(has(atk,'e'))atk.h=Math.min(atk.maxH,atk.h+eff);afterAttack(atk);}
+      }
+    } else fight(atk,target);
+    if(S.over)return;
+  }
+  endTurn();
+}
+
+/* ==================== КЛИКИ ==================== */
+function onClick(e){
+  const el=e.target.closest('[data-act]');
+  if(!el)return;
+  const act=el.dataset.act;
+  if(act==='fac'){setupClick(el.dataset.race);return;}
+  if(act==='seg'){segClick(el.dataset.kind,el.dataset.v);return;}
+  if(act==='start'){startDuel();return;}
+  if(act==='new'){newDuel();return;}
+  if(act==='end'){endTurn();return;}
+  if(!S||S.over)return;
+  if(act==='spell'){castSpell(+el.dataset.i);return;}
+  if(S.pending&&S.pending.type==='block'){
+    if(act==='block'){const b=S.players[S.pending.side].field.find(x=>x.uid===+el.dataset.uid);
+      if(!b)return;const atk=findUid(S.pending.atk);S.pending=null;setHint('');
+      if(atk)fight(atk,b);render();return;}
+    if(act==='skipblock'){const atk=findUid(S.pending.atk);S.pending=null;setHint('');
+      if(atk)hitAvatarAtk(S.players[1-S.pending?0:0].pi?0:0,atk);render();return;}
+  }
+  if(act==='abil'){useAbility(+el.dataset.uid,el.dataset.k);return;}
+  if(act==='hand'){tryPlay(+el.dataset.i);return;}
+  if(act==='card'){
+    const uid=+el.dataset.uid;
+    const c=findUid(uid);
+    if(!c)return;
+    if(S.sel&&S.sel.type==='sac'){
+      if(c.pi===S.turnIdx){const P=S.players[S.turnIdx];const ciAbs=S.sel.ci;
+        P.field=P.field.filter(x=>x.uid!==uid);P.grave.push(ciAbs);
+        log('В жертву принесён '+c.card.n+'.');
+        summonNow(P,CARDS[ciAbs],P.turnIdx);S.sel=null;setHint('');render();}
+      return;
+    }
+    if(S.sel&&S.sel.type==='abil'){
+      if(S.sel.kind==='Z'){if(P.mana<1)return;P.mana--;dispel(c);S.sel=null;setHint('');render();}
+      if(S.sel.kind==='S'){hitP(c,6,'жертва');const src=findUid(S.sel.uid);if(src&&!src.dead)killCreature(src);S.sel=null;setHint('');render();}
+      return;
+    }
+    if(S.sel&&S.sel.type==='spell'){spellTarget(S.turnIdx,c);return;}
+    if(c.pi===S.turnIdx){selectAttacker(uid);}
+    else if(S.sel&&S.sel.type==='attack'){const atk=findUid(S.sel.uid);S.sel=null;setHint('');if(atk)attackCreature(S.turnIdx,atk,c);}
+    return;
+  }
+  if(act==='avatar'){
+    const pi=+el.dataset.pi;
+    if(S.sel&&S.sel.type==='abil'){
+      if(S.sel.kind==='S'){damageAvatar(S.players[pi],6);const src=findUid(S.sel.uid);if(src&&!src.dead)killCreature(src);S.sel=null;setHint('');render();}
+      return;
+    }
+    if(S.sel&&S.sel.type==='spell'){
+      const sp=SPELLS[S.players[S.turnIdx].race][S.sel.i];
+      if(sp.t==='own'&&pi!==S.turnIdx){setHint('Это заклинание действует только на свои силы.');return;}
+      if(sp.t==='cre'&&pi===S.turnIdx){setHint('Выберите существо противника.');return;}
+      spellTarget(S.turnIdx,{avatar:true,pi:pi});return;
+    }
+    if(S.sel&&S.sel.type==='attack'&&pi!==S.turnIdx){const atk=findUid(S.sel.uid);S.sel=null;setHint('');if(atk)attackAvatar(S.turnIdx,atk);}
+    return;
+  }
+}
+function findUid(uid){
+  for(const P of S.players){const c=P.field.find(x=>x.uid===uid);if(c)return c;}
+  return null;
+}
+/* цель-аватар для Латания: в spellTarget нужна ветка avatar */
+function spellTargetAvatar(pi,tgtPi){
+  const P=S.players[S.turnIdx];
+  const sp=SPELLS[P.race][S.sel.i];
+  P.mana-=sp.c;S.spellUsed=true;
+  if(sp.n==='Латание')healAvatar(P,5);
+  S.sel=null;setHint('');render();
+}
+document.addEventListener('click',onClick);
+
+/* ==================== ОТРИСОВКА ==================== */
+function tagText(c){return c.card.t.split(' ').filter(t=>t&&TAGS[t]).map(t=>TAGS[t]).join(', ');}
+function tagsOfCard(card){return card.t.split(' ').filter(t=>t&&TAGS[t]).map(t=>TAGS[t]).join(', ');}
+function abilBtns(c,mine){
+  if(!mine)return '';
+  const P=S.players[S.turnIdx];
+  if(!P||P.ai||S.turnIdx!==c.pi)return '';
+  let b='';
+  if(has(c,'U'))b+='<button data-act="abil" data-uid="'+c.uid+'" data-k="U">Подкачка</button>';
+  if(has(c,'V'))b+='<button data-act="abil" data-uid="'+c.uid+'" data-k="V">Разрядка</button>';
+  if(has(c,'Z'))b+='<button data-act="abil" data-uid="'+c.uid+'" data-k="Z">Чары</button>';
+  if(has(c,'S'))b+='<button data-act="abil" data-uid="'+c.uid+'" data-k="S">Жертва</button>';
+  return b?'<div class="abil">'+b+'</div>':'';
+}
+function cardHTML(c,ctx){
+  const mine=(S&&S.turnIdx===c.pi&&!S.players[c.pi].ai)||ctx==='hand';
+  const cls='card'+(c.tired?' tired':'')+(c.asleep?' aslp':'')
+    +(S.sel&&S.sel.type==='attack'&&S.sel.uid===c.uid?' sel-att':'')
+    +(S.sel&&(S.sel.type==='spell'||S.sel.type==='abil')&&ctx==='field'&&isTargetable(c)?' tgt-ok':'')
+    +(S.pending&&S.pending.type==='block'&&S.pending.opts.indexOf(c.uid)>=0?' can-block':'');
+  const tags=ctx==='hand'?tagsOfCard(c.card):tagText(c);
+  let h='<div class="'+cls+'" data-act="'+(ctx==='hand'?'hand':'card')+'"'+(ctx==='hand'?' data-i="'+c.i+'"':' data-uid="'+c.uid+'"')+'>'
+    +'<div class="cost">'+c.card.c+'</div>'
+    +'<img class="art" src="img/cards/'+c.card.id+'.png" alt="">'
+    +'<div class="nm">'+c.card.n+'</div>'
+    +'<div class="tg">'+tags+'</div>'
+    +'<div class="stats"><span class="atk">'+(c.a+c.tmpA+(c.pumps?0:0))+'</span>/<span class="hp">'+c.h+'</span></div>';
+  if(c.poison>0)h+='<div class="poi">яд '+c.poison+'</div>';
+  h+=ctx==='field'?abilBtns(c,S&&S.turnIdx===c.pi):'';
+  h+='</div>';
+  return h;
+}
+function isTargetable(c){
+  if(!S.sel)return false;
+  const P=S.players[S.turnIdx];
+  if(S.sel.type==='spell'){
+    const sp=SPELLS[P.race][S.sel.i];
+    if(sp.t==='cre')return c.pi!==P.pi;
+    if(sp.t==='own')return c.pi===P.pi;
+    if(sp.t==='any')return true;
+  }
+  if(S.sel.type==='abil'){
+    if(S.sel.kind==='Z')return true;
+    if(S.sel.kind==='S')return c.pi!==P.pi;
+  }
+  return false;
+}
+function render(){
+  if(!S)return;
+  for(let pi=0;pi<2;pi++){
+    const P=S.players[pi];
+    const box=pi===0?$('ownzone'):$('enemyzone');
+    box.classList.toggle('active-turn',S.turnIdx===pi&&!S.over);
+  }
+  [0,1].forEach(pi=>{
+    const P=S.players[pi];
+    $('av'+pi).src=RACES[P.race].emb;
+    $('p'+pi+'name').textContent=P.name+' — '+RACES[P.race].name;
+    $('hp'+pi).style.width=(P.hp/30*100)+'%';
+    $('hp'+pi+'num').textContent=P.hp+' / 30 здоровья · эфир '+P.mana;
+    $('res'+pi).textContent='в руке: '+P.hand.length;
+  });
+  $('turnnum').textContent=S.players[S.turnIdx].turns+' · '+S.players[S.turnIdx].name;
+  $('mana0').textContent=S.players[S.turnIdx].mana;
+  // поля
+  [0,1].forEach(pi=>{
+    const P=S.players[pi];
+    const row=$('field'+pi);
+    let h='';
+    for(let i=0;i<FIELD_MAX;i++){
+      const c=P.field[i];
+      h+=c?cardHTML(c,'field'):'<div class="slot">пусто</div>';
+    }
+    row.innerHTML=h;
+  });
+  // рука
+  const P=S.players[S.turnIdx];
+  $('hand').innerHTML=P.hand.map((ci,i)=>cardHTML({i:i,card:CARDS[ci],a:CARDS[ci].a,h:CARDS[ci].h,maxH:CARDS[ci].h,tired:false,asleep:false,poison:0,tmpA:0,tmpH:0,uid:-1,pi:S.turnIdx},'hand')).join('');
+  // книга
+  const book=$('book');
+  book.innerHTML=SPELLS[P.race].map((sp,i)=>'<button class="spell" data-act="spell" data-i="'+i+'"'+((S.spellUsed||P.mana<sp.c||S.pending||S.busy||P.ai)?' disabled':'')+'><span>'+sp.n+'<br><small style="color:var(--dim)">'+sp.d+'</small></span><span class="sc">'+sp.c+'</span></button>').join('');
+  renderChronicle();
+}
+function renderBlock(){
+  if(!S.pending)return;
+  const D=S.players[S.pending.side];
+  let h='Блок против атаки. Существа с подсветкой могут блокировать. ';
+  h+='<button data-act="skipblock" style="margin-top:6px">Пропустить</button>';
+  setHint(h);
+}
+function renderChronicle(){
+  $('chronicle').innerHTML=S.log.slice(-40).map(m=>'<p>'+m+'</p>').join('');
+  $('chronicle').scrollTop=$('chronicle').scrollHeight;
+}
+function setHint(h){$('hint').innerHTML=h||'Ваш ход: играйте существа, одно заклинание и атаки. Затем — «Завершить ход».';}
+function checkVictory(){
+  if(S.over)return;
+  const [a,b]=S.players;
+  if(a.hp<=0&&b.hp<=0)finish('Ничья','Оба аватара пали в одном залпе.');
+  else if(a.hp<=0)finish('Победа '+(b.ai?'ИИ':'Игрока 2'),a.name+' повержен.');
+  else if(b.hp<=0)finish('Победа '+(a.ai?'ИИ':'Игрока 1'),b.name+' повержен.');
+}
+function finish(title,text){
+  S.over=true;
+  $('ov-title').textContent=title;
+  $('ov-text').textContent=text;
+  $('overlay').classList.remove('hidden');
+  log('<b>'+title+'!</b> '+text);
+  render();
+}
+window.__t=function(){return S?S.players.map(p=>p.hp).join('/')+'|'+(S.over?'over':'live'):'нет';};
+window.__kill=function(pi){S.players[pi].hp=0;checkVictory();return S.over;};
+
+/* ==================== ИНИЦИАЛИЗАЦИЯ ==================== */
+renderSetup();
+
+</script>
+</body>
+</html>
